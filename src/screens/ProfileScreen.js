@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUser } from '../contexts/UserContext';
 import BottomNav from '../components/BottomNav';
 
-export function ProfileScreen({ onNavigate }) {
+export default function ProfileScreen({ onNavigate }) {
   const { user, signOut } = useAuth();
   const { userProfile, updateUserProfile } = useUser();
   const [language, setLanguage] = useState(userProfile?.language || 'en');
