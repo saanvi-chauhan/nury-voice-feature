@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "23064626170",
+    "project_id": "nury-be641",
+    "storage_bucket": "nury-be641.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:23064626170:android:3ac9e1d2fcd23ff8d09a43",
+        "android_client_info": {
+          "package_name": "com.nury.nuryapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "23064626170-baulhob3b2foogm5ims0c9m5spkn0skl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nury.nuryapp",
+            "certificate_hash": "164d925ad057a1f6b156fd284990a310df03ec3b"
+          }
+        },
+        {
+          "client_id": "23064626170-d2pu50gv6u372fkmbdbr397rvr72a3si.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGqlbZ9VWSujM0V4C44_CGXbNE93AS0lI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "23064626170-d2pu50gv6u372fkmbdbr397rvr72a3si.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "23064626170-allo9nr5qpies4t5411ua2dojkl5kj7h.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nury.nuryapp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

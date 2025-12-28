@@ -27,58 +27,53 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [initializing, setInitializing] = useState(true);
 
-  // 🔑 Google OAuth Setup
-  // 🔑 Updated Google OAuth Configuration
-  // 🔑 Final Configuration: Matches Package Name + Scheme
+  // 🔑 THE FIX: Use Web Client ID as the primary 'clientId' to bypass scheme blocks
+  // 🔑 Hardcode the Redirect URI to match your documentation's single-slash format
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    // Use the Android Client ID as the primary ID
-    clientId: '23064626170-baulhob3b2foogm5ims0c9m5spkn0skl.apps.googleusercontent.com',
-    
-    // Keep Web ID for Firebase only
-    webClientId: '23064626170-d2pu50gv6u372fkmbdbr397rvr72a3si.apps.googleusercontent.com',
-    
-    // 🔥 THE FIX: Use the 'Reverse Client ID' format from your docs
-    redirectUri: AuthSession.makeRedirectUri({
-      scheme: 'com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl',
-      
-    }),
+    clientId: '23064626170-d2pu50gv6u372fkmbdbr397rvr72a3si.apps.googleusercontent.com', // Web Client ID
+    androidClientId: '23064626170-baulhob3b2foogm5ims0c9m5spkn0skl.apps.googleusercontent.com',
+    redirectUri: 'com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl:/',
   });
 
-  // 🔄 Firebase auth listener with safety guard
   useEffect(() => {
     if (!auth) return;
-
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setInitializing(false);
       setLoading(false);
     });
-
     return unsubscribe;
   }, []);
 
-  // 🔄 Handle Google login response
   useEffect(() => {
     if (response?.type === 'success' && auth) {
       const { id_token } = response.params;
       const credential = GoogleAuthProvider.credential(id_token);
       
-      signInWithCredential(auth, credential).catch((err) => {
-        console.error('Firebase Google Sign-In Error:', err);
-      });
+      signInWithCredential(auth, credential)
+        .then((user) => {
+          console.log("Logged in successfully to Firebase!");
+        })
+        .catch((err) => {
+          console.error("Firebase Auth Error:", err);
+        });
     }
   }, [response]);
 
   const signInWithGoogle = async () => {
-    try {
-      setLoading(true);
-      await promptAsync();
-    } catch (err) {
-      console.error('Google Sign-In failed:', err);
-      setLoading(false);
+    setLoading(true);
+    // 🔑 If promptAsync doesn't trigger the redirect back, we use result to handle it
+    const result = await promptAsync();
+    
+    // Fallback if the useEffect doesn't catch it
+    if (result?.type === 'success') {
+      const credential = GoogleAuthProvider.credential(result.params.id_token);
+      await signInWithCredential(auth, credential);
     }
+    setLoading(false);
   };
 
+  // ... rest of provider
   const signOut = async () => {
     try {
       if (auth) await firebaseSignOut(auth);
@@ -87,13 +82,7 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const value = {
-    user,
-    loading,
-    initializing,
-    signInWithGoogle,
-    signOut,
-  };
+  const value = { user, loading, initializing, signInWithGoogle, signOut };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

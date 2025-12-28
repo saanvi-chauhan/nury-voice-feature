@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme":["com.nury.nuryapp", "com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl"],
+    "scheme": "com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "jsEngine": "hermes",
@@ -24,10 +24,18 @@
       "intentFilters": [
         {
           "action": "VIEW",
-          "data": {
-            "scheme": "com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl"
-          },
-          "category": ["BROWSABLE", "DEFAULT"]
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "com.googleusercontent.apps.23064626170-baulhob3b2foogm5ims0c9m5spkn0skl",
+              "host": "oauth2redirect",
+              "pathPrefix": "/" 
+            }
+          ]
         }
       ],
       "edgeToEdgeEnabled": true,
