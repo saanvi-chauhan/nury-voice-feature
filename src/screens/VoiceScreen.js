@@ -4,53 +4,66 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Speech from 'expo-speech';
 import { useUser } from '../contexts/UserContext';
 import { generateNuryResponse } from '../services/recommendations';
+import { useSpeechToText } from '../hooks/useSpeechToText';
+import { SpeechInput } from '../components/SpeechInput';
 
 export default function VoiceScreen({ onNavigate }) {
   const { userProfile } = useUser();
   const [conversation, setConversation] = useState([]);
-  const [isListening, setIsListening] = useState(false);
   const [inputText, setInputText] = useState('');
   const scrollViewRef = useRef();
+
+  // Handle what happens when speech ends (after 3s silence or manual stop)
+  const handleSpeechEnd = (text) => {
+    if (text && text.trim().length > 0) {
+      handleSendMessage(text);
+    }
+  };
+
+  const { isListening, transcript, startListening, stopListening, error } = useSpeechToText({
+    onSpeechEnd: handleSpeechEnd
+  });
+
+  // Sync transcript to input box while speaking
+  useEffect(() => {
+    if (isListening) {
+      setInputText(transcript);
+    }
+  }, [transcript, isListening]);
 
   const handleSendMessage = async (text) => {
     if (!text.trim()) return;
 
+    // Add user message immediately
     const userMsg = {
       role: 'user',
       text: text.trim(),
       timestamp: Date.now(),
     };
     setConversation(prev => [...prev, userMsg]);
-    setInputText('');
+    setInputText(''); // Clear input
 
-    setIsListening(true);
-
+    // Simulate Nury thinking/responding
+    // In a real app, this would be an API call
     setTimeout(async () => {
-      const response = await generateNuryResponse(text, userProfile);
-      const nuryMsg = {
-        role: 'nury',
-        text: response,
-        timestamp: Date.now(),
-      };
-      setConversation(prev => [...prev, nuryMsg]);
-      setIsListening(false);
+      try {
+        const response = await generateNuryResponse(text, userProfile);
+        const nuryMsg = {
+          role: 'nury',
+          text: response,
+          timestamp: Date.now(),
+        };
+        setConversation(prev => [...prev, nuryMsg]);
 
-      Speech.speak(response, {
-        language: userProfile?.language || 'en',
-        pitch: 1.0,
-        rate: 0.9,
-      });
-    }, 1500);
-  };
-
-  const startVoiceRecognition = () => {
-    // Simulate voice input for demo
-    // In production, integrate actual speech recognition
-    setIsListening(true);
-    setTimeout(() => {
-      handleSendMessage("I want to make rice and dal for dinner");
-      setIsListening(false);
-    }, 2000);
+        Speech.speak(response, {
+          language: userProfile?.language || 'en',
+          pitch: 1.0,
+          rate: 0.9,
+        });
+      } catch (err) {
+        console.error("Error generating response:", err);
+      }
+    }, 1000);
   };
 
   useEffect(() => {
@@ -85,40 +98,43 @@ export default function VoiceScreen({ onNavigate }) {
             <Text style={styles.emptyText}>
               Ask me about nutrition, recipes, workouts, or your health goals!
             </Text>
+            {error && <Text style={{ color: 'red', marginTop: 10 }}>Error: {error}</Text>}
           </View>
         ) : (
-          conversation.map((msg, idx) => (
-            <View
-              key={idx}
-              style={[
-                styles.messageContainer,
-                msg.role === 'user' ? styles.userMessage : styles.nuryMessage,
-              ]}
-            >
+          <View>
+            {conversation.map((msg, idx) => (
               <View
+                key={idx}
                 style={[
-                  styles.messageBubble,
-                  msg.role === 'user' ? styles.userBubble : styles.nuryBubble,
+                  styles.messageContainer,
+                  msg.role === 'user' ? styles.userMessage : styles.nuryMessage,
                 ]}
               >
-                <Text
+                <View
                   style={[
-                    styles.messageText,
-                    msg.role === 'user' ? styles.userText : styles.nuryText,
+                    styles.messageBubble,
+                    msg.role === 'user' ? styles.userBubble : styles.nuryBubble,
                   ]}
                 >
-                  {msg.text}
-                </Text>
+                  <Text
+                    style={[
+                      styles.messageText,
+                      msg.role === 'user' ? styles.userText : styles.nuryText,
+                    ]}
+                  >
+                    {msg.text}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ))
-        )}
-        {isListening && (
-          <View style={[styles.messageContainer, styles.nuryMessage]}>
-            <View style={[styles.messageBubble, styles.nuryBubble]}>
-              <Text style={styles.thinkingText}>NURY is thinking...</Text>
-            </View>
+            ))}
           </View>
+        )}
+
+        {/* Showing listening state within the chat flow if desired, or just updating status */}
+        {isListening && (
+          <Text style={styles.listeningStatus}>
+            Thinking... ({transcript})
+          </Text>
         )}
       </ScrollView>
 
@@ -128,26 +144,20 @@ export default function VoiceScreen({ onNavigate }) {
       >
         <TextInput
           style={styles.input}
-          placeholder="Type or tap mic to speak..."
+          placeholder={isListening ? "Listening..." : "Type or tap mic to speak..."}
           placeholderTextColor="#9ca3af"
           value={inputText}
           onChangeText={setInputText}
           onSubmitEditing={() => handleSendMessage(inputText)}
           returnKeyType="send"
+          editable={!isListening} // Disable typing while listening to avoid conflicts
         />
 
-        <TouchableOpacity
-          style={[
-            styles.micButton,
-            isListening && styles.micButtonActive,
-          ]}
-          onPress={startVoiceRecognition}
-          disabled={isListening}
-        >
-          <Text style={styles.micIcon}>
-            {isListening ? '🔴' : '🎤'}
-          </Text>
-        </TouchableOpacity>
+        <SpeechInput
+          isListening={isListening}
+          onStart={startListening}
+          onStop={stopListening}
+        />
       </KeyboardAvoidingView>
     </LinearGradient>
   );
@@ -242,11 +252,6 @@ const styles = StyleSheet.create({
   nuryText: {
     color: '#fff',
   },
-  thinkingText: {
-    fontSize: 16,
-    color: '#fff',
-    fontStyle: 'italic',
-  },
   inputContainer: {
     flexDirection: 'row',
     padding: 20,
@@ -262,23 +267,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#1f2937',
   },
-  micButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  micButtonActive: {
-    backgroundColor: '#ef4444',
-  },
-  micIcon: {
-    fontSize: 24,
-  },
+  listeningStatus: {
+    color: 'white',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    padding: 10
+  }
 });

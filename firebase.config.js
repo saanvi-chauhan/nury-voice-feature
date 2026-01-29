@@ -25,6 +25,8 @@ export const auth = initializeAuth(app, {
 });
 
 // 3. Initialize other services
-export const db = getFirestore(app);
+// Use initializeFirestore with experimentalForceLongPolling prevents connection issues on Android
+import { initializeFirestore } from 'firebase/firestore';
+export const db = initializeFirestore(app, { experimentalForceLongPolling: true });
 export const storage = getStorage(app);
 export { app };
